@@ -66,12 +66,22 @@ npm install
 
 ### 2. App-Registrierung in Microsoft Entra ID (einmalig, kostenlos)
 
-1. [Azure-Portal](https://portal.azure.com) > **App-Registrierungen** > **Neue Registrierung**.
-2. Name frei wählbar. Kontotypen: **Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten**.
-3. Umleitungs-URI: Plattform **Single-Page-Anwendung (SPA)**, Wert `brk-multihub://localhost:3000`.
-   Für den Betrieb auf GitHub Pages zusätzlich `brk-multihub://<benutzer>.github.io`.
-4. **API-Berechtigungen** > Microsoft Graph > Delegiert > `Calendars.ReadWrite`.
-5. Die **Anwendungs-ID (Client-ID)** in `src/config.ts` bei `ENTRA_CLIENT_ID` eintragen. Sie ist kein Geheimnis.
+> **Nur mit privatem Microsoft-Konto (outlook.com/hotmail):** Microsoft lässt private Konten keine Apps mehr ohne eigenes
+> Verzeichnis (Tenant) registrieren. Einmalig unter [azure.microsoft.com/free](https://azure.microsoft.com/free) ein kostenloses
+> Azure-Konto anlegen (Kreditkarte nur zur Identitätsprüfung). Dabei entsteht automatisch ein Tenant, in dem Sie Administrator sind.
+> Wer ein Microsoft-365-Geschäftskonto hat, nutzt einfach dessen Tenant.
+
+1. [Microsoft Entra Admin Center](https://entra.microsoft.com) öffnen, rechts oben prüfen, dass der eigene Tenant aktiv ist
+   (sonst über das Zahnrad **Verzeichnisse + Abonnements** wechseln).
+2. **Entra ID > App-Registrierungen > Neue Registrierung**.
+3. Name frei wählbar. Kontotypen: **Any Entra ID Tenant + Personal Microsoft accounts**
+   (deutsch: „Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten“). Umleitungs-URI leer lassen, **Registrieren**.
+4. **Authentifizierung > Plattform hinzufügen > Single-Page-Anwendung**, URI `brk-multihub://localhost:3000`, **Konfigurieren**.
+   Für den Betrieb auf GitHub Pages später zusätzlich `brk-multihub://<benutzer>.github.io`. Keine Häkchen bei „Implizite Genehmigung“.
+5. **API-Berechtigungen > Berechtigung hinzufügen > Microsoft Graph > Delegierte Berechtigungen** > `Calendars.ReadWrite`.
+   Keine Administratorzustimmung nötig, jeder Nutzer stimmt bei der ersten Anmeldung selbst zu.
+6. **Übersicht** > **Anwendungs-ID (Client)** kopieren und in `src/config.ts` bei `ENTRA_CLIENT_ID` eintragen. Sie ist kein Geheimnis.
+   Kein Client-Geheimnis und kein Zertifikat anlegen.
 
 ### 3. Lokal starten
 
