@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      office-addin-tooling:
+        patterns: ["office-addin-*", "webpack*", "@babel/*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

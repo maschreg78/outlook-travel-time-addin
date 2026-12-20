@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://appsforoffice.microsoft.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://api.openrouteservice.org wss://localhost:3000; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <title>Travel Time</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <style>
+      :root { color-scheme: light dark; font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; }
+      body { margin: 0; padding: 16px; }
+      h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+      .muted { opacity: 0.75; margin: 0 0 16px; }
+      label { display: block; font-weight: 600; margin: 12px 0 4px; }
+      input[type="text"] { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; }
+      .hint { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+      .row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+      button { padding: 6px 14px; font: inherit; cursor: pointer; }
+      button.primary { background: #0078d4; color: #fff; border: 1px solid #0078d4; border-radius: 2px; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .check { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-weight: 400; }
+      #status { margin-top: 16px; min-height: 1.4em; }
+      #status.error { color: #a4262c; }
+      #status.ok { color: #107c10; }
+      fieldset { border: 1px solid rgba(128, 128, 128, 0.4); margin: 16px 0 0; padding: 8px 12px 12px; }
+      legend { font-weight: 600; padding: 0 4px; }
+      details { margin-top: 20px; }
+      summary { cursor: pointer; font-weight: 600; }
+      a { color: #0078d4; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Reisezeit blocken</h1>
+      <p class="muted" id="appointment-info">Termin wird geladen …</p>
+
+      <form id="form" novalidate>
+        <label for="before">Vorher (Anreise, Vorbereitung)</label>
+        <input id="before" type="text" list="suggestions" autocomplete="off" />
+        <div class="hint" id="before-hint"></div>
+
+        <label for="after">Nachher (Rückreise, Nachbereitung)</label>
+        <input id="after" type="text" list="suggestions" autocomplete="off" />
+        <div class="hint" id="after-hint"></div>
+
+        <datalist id="suggestions">
+          <option value="keine"></option>
+          <option value="15 min"></option>
+          <option value="30 min"></option>
+          <option value="45 min"></option>
+          <option value="1 h"></option>
+          <option value="1,5 h"></option>
+          <option value="2 h"></option>
+        </datalist>
+
+        <fieldset id="route-section">
+          <legend>Fahrzeit (optional)</legend>
+          <label for="from">Start</label>
+          <input id="from" type="text" autocomplete="street-address" placeholder="z. B. Büro oder Heimatadresse" />
+          <div class="hint" id="to-hint"></div>
+          <div class="row">
+            <button id="calc" type="button" hidden>Fahrzeit berechnen</button>
+            <a id="maps-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Route in Karten öffnen</a>
+          </div>
+          <div class="hint" id="route-result"></div>
+          <div class="hint" id="route-attribution"></div>
+        </fieldset>
+
+        <label class="check"><input id="remember" type="checkbox" /> Als Standard merken</label>
+
+        <div class="row">
+          <button class="primary" id="apply" type="submit" disabled>Übernehmen</button>
+          <button id="remove" type="button" disabled>Blöcke entfernen</button>
+        </div>
+      </form>
+
+      <div id="status" role="status" aria-live="polite"></div>
+
+      <details id="meeting-prep" open>
+        <summary>Teams-Meetings vorbereiten</summary>
+        <label class="check"><input id="mp-enabled" type="checkbox" /> Bei Teams-Meetings automatisch Puffer blocken</label>
+        <label for="mp-before">Setup-Zeit davor</label>
+        <input id="mp-before" type="text" list="suggestions" autocomplete="off" />
+        <label for="mp-after">Nachbereitung danach</label>
+        <input id="mp-after" type="text" list="suggestions" autocomplete="off" />
+        <div class="hint">
+          Gilt für Teams-Meetings ohne vorhandene Blöcke. Reise- oder bereits angelegte Blöcke werden nicht überschrieben.
+        </div>
+        <div class="row">
+          <button id="mp-save" type="button">Speichern</button>
+          <button id="mp-run" type="button">Kommende 14 Tage jetzt vorbereiten</button>
+        </div>
+        <div class="hint" id="mp-result"></div>
+      </details>
+
+      <details>
+        <summary>Einstellungen</summary>
+        <label for="ors-key">Eigener openrouteservice-Schlüssel</label>
+        <input id="ors-key" type="password" autocomplete="off" spellcheck="false" />
+        <div class="hint">
+          Kostenlos unter openrouteservice.org registrieren. Der Schlüssel wird nur in Ihrem Postfach gespeichert.
+          Ohne Schlüssel funktioniert alles außer der automatischen Fahrzeit.
+        </div>
+        <div class="row"><button id="save-key" type="button">Schlüssel speichern</button></div>
+      </details>
+    </main>
+  </body>
+</html>

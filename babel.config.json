@@ -1,0 +1,6 @@
+{
+  "presets": [
+    ["@babel/preset-env", { "targets": { "edge": "120", "chrome": "120", "firefox": "120", "safari": "17" } }],
+    "@babel/preset-typescript"
+  ]
+}

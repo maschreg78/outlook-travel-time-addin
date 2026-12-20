@@ -1,0 +1,198 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "id": "910a7a91-194c-47be-92d2-5762087e768c",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "name": {
+    "short": "Travel Time",
+    "full": "Travel Time für Outlook"
+  },
+  "description": {
+    "short": "Blockt Reise-, Vor- und Nachbereitungszeit rund um Termine.",
+    "full": "Legt vor und nach einem Termin eigene Kalenderblöcke für Anreise, Vorbereitung, Rückreise oder Nachbereitung an und hält sie aktuell, wenn sich der Termin ändert."
+  },
+  "developer": {
+    "name": "maschreg",
+    "websiteUrl": "https://localhost:3000/",
+    "privacyUrl": "https://localhost:3000/",
+    "termsOfUseUrl": "https://localhost:3000/"
+  },
+  "icons": {
+    "outline": "assets/outline.png",
+    "color": "assets/color.png"
+  },
+  "accentColor": "#0078D4",
+  "localizationInfo": {
+    "defaultLanguageTag": "de-de",
+    "additionalLanguages": []
+  },
+  "authorization": {
+    "permissions": {
+      "resourceSpecific": [
+        {
+          "name": "MailboxItem.ReadWrite.User",
+          "type": "Delegated"
+        }
+      ]
+    }
+  },
+  "validDomains": [],
+  "extensions": [
+    {
+      "requirements": {
+        "scopes": [
+          "mail"
+        ],
+        "capabilities": [
+          {
+            "name": "Mailbox",
+            "minVersion": "1.8"
+          }
+        ]
+      },
+      "runtimes": [
+        {
+          "requirements": {
+            "capabilities": [
+              {
+                "name": "Mailbox",
+                "minVersion": "1.8"
+              }
+            ]
+          },
+          "id": "TaskPaneRuntime",
+          "type": "general",
+          "code": {
+            "page": "https://localhost:3000/taskpane.html"
+          },
+          "lifetime": "short",
+          "actions": [
+            {
+              "id": "ShowTravelTimePane",
+              "type": "openPage",
+              "pinnable": true,
+              "view": "dashboard"
+            }
+          ]
+        },
+        {
+          "requirements": {
+            "capabilities": [
+              {
+                "name": "Mailbox",
+                "minVersion": "1.11"
+              }
+            ]
+          },
+          "id": "EventsRuntime",
+          "type": "general",
+          "code": {
+            "page": "https://localhost:3000/events.html",
+            "script": "https://localhost:3000/public/events.js"
+          },
+          "lifetime": "short",
+          "actions": [
+            {
+              "id": "onAppointmentTimeChanged",
+              "type": "executeFunction"
+            }
+          ]
+        }
+      ],
+      "ribbons": [
+        {
+          "contexts": [
+            "meetingDetailsOrganizer",
+            "meetingDetailsAttendee"
+          ],
+          "tabs": [
+            {
+              "builtInTabId": "TabDefault",
+              "groups": [
+                {
+                  "id": "travelTimeGroup",
+                  "label": "Travel Time",
+                  "icons": [
+                    {
+                      "size": 16,
+                      "url": "https://localhost:3000/assets/icon-16.png"
+                    },
+                    {
+                      "size": 32,
+                      "url": "https://localhost:3000/assets/icon-32.png"
+                    },
+                    {
+                      "size": 80,
+                      "url": "https://localhost:3000/assets/icon-80.png"
+                    }
+                  ],
+                  "controls": [
+                    {
+                      "id": "openTravelTimePane",
+                      "type": "button",
+                      "label": "Reisezeit",
+                      "icons": [
+                        {
+                          "size": 16,
+                          "url": "https://localhost:3000/assets/icon-16.png"
+                        },
+                        {
+                          "size": 32,
+                          "url": "https://localhost:3000/assets/icon-32.png"
+                        },
+                        {
+                          "size": 80,
+                          "url": "https://localhost:3000/assets/icon-80.png"
+                        }
+                      ],
+                      "supertip": {
+                        "title": "Reisezeit blocken",
+                        "description": "Zeit vor und nach diesem Termin im Kalender blocken."
+                      },
+                      "actionId": "ShowTravelTimePane"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "autoRunEvents": [
+        {
+          "requirements": {
+            "capabilities": [
+              {
+                "name": "Mailbox",
+                "minVersion": "1.11"
+              }
+            ],
+            "scopes": [
+              "mail"
+            ]
+          },
+          "events": [
+            {
+              "type": "appointmentTimeChanged",
+              "actionId": "onAppointmentTimeChanged"
+            }
+          ]
+        }
+      ],
+      "alternates": [
+        {
+          "requirements": {
+            "scopes": [
+              "mail"
+            ]
+          },
+          "hide": {
+            "customOfficeAddin": {
+              "officeAddinId": "3ce3112b-9130-4918-812a-c35200eecd4f"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
