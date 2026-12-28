@@ -12,13 +12,30 @@ import {
 import { ENTRA_AUTHORITY, ENTRA_CLIENT_ID, GRAPH_SCOPES, isAuthConfigured } from "../config";
 
 let pcaPromise: Promise<IPublicClientApplication> | undefined;
+/** Laufende Token-Anfrage: parallele Aufrufer teilen sie, damit nie zwei Anmeldefenster gleichzeitig starten. */
+let inFlight: Promise<string> | undefined;
+
+/**
+ * Leere Seite, auf die das Anmelde-Popup zurückleitet, falls Outlook kein NAA anbietet und MSAL
+ * auf die normale Browser-Anmeldung ausweicht. Muss in Entra als SPA-Umleitungs-URI eingetragen sein.
+ */
+function withRedirect(): { redirectUri?: string } {
+  const uri = redirectUri();
+  return uri ? { redirectUri: uri } : {};
+}
+
+function redirectUri(): string | undefined {
+  // In der JavaScript-only-Runtime des klassischen Outlook gibt es keine Seitenadresse.
+  const href = typeof window !== "undefined" ? (window.location as Location | undefined)?.href : undefined;
+  return href ? new URL("redirect.html", href).href : undefined;
+}
 
 function getPca(): Promise<IPublicClientApplication> {
   if (!isAuthConfigured()) {
     return Promise.reject(new Error("Keine Entra-Client-ID konfiguriert (src/config.ts). Siehe README."));
   }
   pcaPromise ??= createNestablePublicClientApplication({
-    auth: { clientId: ENTRA_CLIENT_ID, authority: ENTRA_AUTHORITY },
+    auth: { clientId: ENTRA_CLIENT_ID, authority: ENTRA_AUTHORITY, ...withRedirect() },
     // Die JavaScript-only-Runtime im klassischen Outlook kennt kein localStorage.
     cache: { cacheLocation: "memoryStorage" },
   });
@@ -57,7 +74,22 @@ export function describeAuthError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-export async function getGraphToken({ interactive }: TokenOptions): Promise<string> {
+export async function getGraphToken(options: TokenOptions): Promise<string> {
+  if (inFlight) {
+    try {
+      return await inFlight;
+    } catch (err) {
+      // Eine stille Anfrage, die Anmeldung braucht, darf eine interaktive nicht blockieren.
+      if (!(options.interactive && err instanceof SignInRequiredError)) throw err;
+    }
+  }
+  inFlight ??= acquireGraphToken(options).finally(() => {
+    inFlight = undefined;
+  });
+  return inFlight;
+}
+
+async function acquireGraphToken({ interactive }: TokenOptions): Promise<string> {
   if (!isNaaSupported()) {
     throw new Error("Diese Outlook-Version unterstützt die Anmeldung per NAA nicht. Bitte Outlook aktualisieren.");
   }
@@ -71,7 +103,8 @@ export async function getGraphToken({ interactive }: TokenOptions): Promise<stri
     if (!(err instanceof InteractionRequiredAuthError)) throw err;
     if (!interactive) throw new SignInRequiredError();
     try {
-      const result = await pca.acquireTokenPopup(request);
+      // Ein abgebrochenes früheres Popup hinterlässt sonst den Zustand "interaction_in_progress".
+      const result = await pca.acquireTokenPopup({ ...request, overrideInteractionInProgress: true });
       return result.accessToken;
     } catch (popupErr) {
       console.error("Travel Time: interaktive Anmeldung fehlgeschlagen.", popupErr);

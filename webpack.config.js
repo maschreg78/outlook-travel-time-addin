@@ -43,6 +43,12 @@ module.exports = async (env, options) => {
         template: "./src/taskpane/taskpane.html",
         chunks: ["taskpane"],
       }),
+      // Leere Rücksprungseite für das MSAL-Popup (nur im Ausweichfall ohne NAA).
+      new HtmlWebpackPlugin({
+        filename: "redirect.html",
+        template: "./src/taskpane/redirect.html",
+        chunks: [],
+      }),
       new HtmlWebpackPlugin({
         filename: "events.html",
         template: "./src/events/events.html",

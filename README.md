@@ -77,7 +77,8 @@ npm install
 3. Name frei wählbar. Kontotypen: **Any Entra ID Tenant + Personal Microsoft accounts**
    (deutsch: „Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten“). Umleitungs-URI leer lassen, **Registrieren**.
 4. **Authentifizierung > Plattform hinzufügen > Single-Page-Anwendung**, URI `brk-multihub://localhost:3000`, **Konfigurieren**.
-   Für den Betrieb auf GitHub Pages später zusätzlich `brk-multihub://<benutzer>.github.io`. Keine Häkchen bei „Implizite Genehmigung“.
+   Danach in derselben SPA-Plattform **URI hinzufügen**: `https://localhost:3000/redirect.html`. Diese zweite URI braucht die Ersatz-Anmeldung, falls Outlook keine eingebettete Anmeldung (NAA) anbietet.
+   Für den Betrieb auf GitHub Pages später zusätzlich `brk-multihub://<benutzer>.github.io` und `https://<benutzer>.github.io/outlook-travel-time-addin/redirect.html`. Keine Häkchen bei „Implizite Genehmigung“.
 5. **API-Berechtigungen > Berechtigung hinzufügen > Microsoft Graph > Delegierte Berechtigungen** > `Calendars.ReadWrite`.
    Keine Administratorzustimmung nötig, jeder Nutzer stimmt bei der ersten Anmeldung selbst zu.
 6. **Übersicht** > **Anwendungs-ID (Client)** kopieren und in `src/config.ts` bei `ENTRA_CLIENT_ID` eintragen. Sie ist kein Geheimnis.
