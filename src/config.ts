@@ -4,7 +4,7 @@
  * Die Client-ID ist kein Geheimnis (öffentlicher SPA-Client), muss aber zu Ihrer eigenen
  * App-Registrierung in Microsoft Entra ID passen. Siehe README, Abschnitt "App-Registrierung".
  */
-export const ENTRA_CLIENT_ID = "00000000-0000-0000-0000-000000000000";
+export const ENTRA_CLIENT_ID = "789974e1-db0b-4dbc-8795-9dfad5a988c1";
 
 /** "common" erlaubt private Microsoft-Konten (outlook.com/hotmail) und Geschäftskonten. */
 export const ENTRA_AUTHORITY = "https://login.microsoftonline.com/common";
