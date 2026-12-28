@@ -1,4 +1,13 @@
-import { isAuthConfigured } from "../config";
+import { CATEGORY_SCOPES, isAuthConfigured } from "../config";
+import {
+  CATEGORY_COLORS,
+  CATEGORY_SLOTS,
+  categoriesFor,
+  cleanCategoryName,
+  isCategoryColor,
+  planCategorySync,
+  type CategorySettings,
+} from "../core/categories";
 import { formatDuration, parseDuration } from "../core/duration";
 import { isTeamsMeeting, planMeetingPrep, type MeetingPrepSettings } from "../core/meetingPrep";
 import { mapsRouteUrl, roundUpMinutes } from "../core/routing";
@@ -7,10 +16,12 @@ import { describeAuthError, getGraphToken, SignInRequiredError } from "../graph/
 import { CalendarClient } from "../graph/calendarClient";
 import { getCurrentAppointment, saveComposeItem, type CurrentAppointment } from "../office/appointment";
 import {
+  loadCategories,
   loadDefaults,
   loadLastFrom,
   loadMeetingPrep,
   loadRoutingKey,
+  saveCategories,
   saveDefaults,
   saveLastFrom,
   saveMeetingPrep,
@@ -26,10 +37,18 @@ function el(id: string): HTMLElement {
 const input = (id: string) => el(id) as HTMLInputElement;
 const button = (id: string) => el(id) as HTMLButtonElement;
 
+const blockCategories = (kind: BlockKind, role: "before" | "after") => categoriesFor(loadCategories(), kind, role);
 /** Für Klicks des Nutzers: darf ein Anmeldefenster öffnen. */
-const client = new CalendarClient({ getToken: () => getGraphToken({ interactive: true }) });
+const client = new CalendarClient({ getToken: () => getGraphToken({ interactive: true }), categories: blockCategories });
 /** Beim Öffnen des Bereichs: nur still, damit kein Anmeldefenster ohne Klick aufgeht. */
-const silentClient = new CalendarClient({ getToken: () => getGraphToken({ interactive: false }) });
+const silentClient = new CalendarClient({
+  getToken: () => getGraphToken({ interactive: false }),
+  categories: blockCategories,
+});
+/** Nur für die Kategorienliste; fragt die Zusatzberechtigung erst beim Klick an. */
+const categoryClient = new CalendarClient({
+  getToken: () => getGraphToken({ interactive: true, scopes: CATEGORY_SCOPES }),
+});
 let currentAppointment: CurrentAppointment | undefined;
 /** Reisezeit oder Meeting-Puffer: bestimmt die Betreffzeile neuer Blöcke. */
 let currentKind: BlockKind = "travel";
@@ -46,7 +65,7 @@ function setStatus(text: string, kind: "info" | "ok" | "error" = "info"): void {
 
 function setBusy(busy: boolean): void {
   const blocked = busy || !isAuthConfigured();
-  for (const id of ["apply", "remove", "mp-run"]) button(id).disabled = blocked;
+  for (const id of ["apply", "remove", "mp-run", "cat-create"]) button(id).disabled = blocked;
 }
 
 const INVALID = "Ungültige Eingabe, z. B. „30 min“ oder „1,5 h“.";
@@ -221,6 +240,66 @@ async function onRemove(): Promise<void> {
   }
 }
 
+function readCategories(): CategorySettings {
+  const current = loadCategories();
+  const next: CategorySettings = { ...current, enabled: input("cat-enabled").checked };
+  for (const slot of CATEGORY_SLOTS) {
+    const name = cleanCategoryName(input(`cat-${slot}-name`).value);
+    const color = (el(`cat-${slot}-color`) as HTMLSelectElement).value;
+    next[slot] = {
+      name: name || current[slot].name,
+      color: isCategoryColor(color) ? color : current[slot].color,
+    };
+  }
+  return next;
+}
+
+function showCategories(settings: CategorySettings): void {
+  input("cat-enabled").checked = settings.enabled;
+  for (const slot of CATEGORY_SLOTS) {
+    input(`cat-${slot}-name`).value = settings[slot].name;
+    (el(`cat-${slot}-color`) as HTMLSelectElement).value = settings[slot].color;
+  }
+}
+
+async function onSaveCategories(): Promise<void> {
+  try {
+    const settings = readCategories();
+    await saveCategories(settings);
+    showCategories(settings);
+    el("cat-result").textContent = settings.enabled ? "Gespeichert." : "Gespeichert. Neue Blöcke bekommen keine Kategorie.";
+  } catch (err) {
+    el("cat-result").textContent = errorText(err);
+  }
+}
+
+/** Legt fehlende Kategorien mit Farbe an und passt die Farbe vorhandener an. */
+async function onCreateCategories(): Promise<void> {
+  button("cat-create").disabled = true;
+  el("cat-result").textContent = "Kategorien werden angelegt …";
+  try {
+    const settings = readCategories();
+    await saveCategories(settings);
+    showCategories(settings);
+    const existing = await categoryClient.listMasterCategories();
+    const ops = planCategorySync(
+      existing,
+      CATEGORY_SLOTS.map((slot) => settings[slot]),
+    );
+    for (const op of ops) {
+      if (op.kind === "create") await categoryClient.createMasterCategory(op.displayName, op.color);
+      else await categoryClient.recolorMasterCategory(op.id, op.color);
+    }
+    el("cat-result").textContent = ops.length
+      ? `${ops.length} Kategorie(n) angelegt oder umgefärbt.`
+      : "Alle Kategorien sind bereits vorhanden.";
+  } catch (err) {
+    el("cat-result").textContent = errorText(err);
+  } finally {
+    button("cat-create").disabled = !isAuthConfigured();
+  }
+}
+
 async function onSaveKey(): Promise<void> {
   try {
     await saveRoutingKey(input("ors-key").value);
@@ -252,6 +331,11 @@ async function init(): Promise<void> {
   input("mp-enabled").checked = meetingPrep.enabled;
   input("mp-before").value = formatDuration(meetingPrep.before);
   input("mp-after").value = formatDuration(meetingPrep.after);
+  for (const slot of CATEGORY_SLOTS) {
+    const select = el(`cat-${slot}-color`) as HTMLSelectElement;
+    for (const [preset, label] of CATEGORY_COLORS) select.add(new Option(label, preset));
+  }
+  showCategories(loadCategories());
 
   input("before").addEventListener("input", readDurations);
   input("after").addEventListener("input", readDurations);
@@ -262,6 +346,8 @@ async function init(): Promise<void> {
   el("save-key").addEventListener("click", () => void onSaveKey());
   el("mp-save").addEventListener("click", () => void onSaveMeetingPrep());
   el("mp-run").addEventListener("click", () => void onRunMeetingPrep());
+  el("cat-save").addEventListener("click", () => void onSaveCategories());
+  el("cat-create").addEventListener("click", () => void onCreateCategories());
   readDurations();
 
   try {

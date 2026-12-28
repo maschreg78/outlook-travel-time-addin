@@ -80,6 +80,41 @@ describe("CalendarClient", () => {
     });
   });
 
+  it("setzt Kategorien beim Anlegen und Verschieben", async () => {
+    const fetch = vi.fn<FetchLike>(async () => jsonResponse(201, { id: "neu" }));
+    const client = new CalendarClient({
+      getToken: async () => "t",
+      fetch,
+      baseUrl: "https://graph.test/v1.0",
+      categories: (kind, role) => [`${kind}-${role}`],
+    });
+    const range = { start: new Date("2026-12-21T11:00:00Z"), end: new Date("2026-12-21T11:30:00Z") };
+    await client.applyPlan("p", "S", [
+      { kind: "create", role: "before", range },
+      { kind: "update", id: "x", role: "after", range },
+    ], "meeting");
+    const bodies = fetch.mock.calls.map((c) => JSON.parse(c[1]!.body as string) as { categories?: string[] });
+    expect(bodies[0]!.categories).toEqual(["meeting-before"]);
+    expect(bodies[1]!.categories).toEqual(["meeting-after"]);
+  });
+
+  it("legt Kategorien in der Kategorienliste an und färbt sie um", async () => {
+    const { client, fetch } = makeClient([
+      jsonResponse(200, { value: [{ id: "c1", displayName: "Reisezeit", color: "preset0" }, { displayName: "ohne ID" }] }),
+      jsonResponse(201, {}),
+      jsonResponse(200, {}),
+    ]);
+    expect(await client.listMasterCategories()).toEqual([{ id: "c1", displayName: "Reisezeit", color: "preset0" }]);
+    await client.createMasterCategory("Neu", "preset4");
+    await client.recolorMasterCategory("c1", "preset7");
+    expect(fetch.mock.calls.map((c) => [c[1]!.method, c[0]])).toEqual([
+      ["GET", "https://graph.test/v1.0/me/outlook/masterCategories"],
+      ["POST", "https://graph.test/v1.0/me/outlook/masterCategories"],
+      ["PATCH", "https://graph.test/v1.0/me/outlook/masterCategories/c1"],
+    ]);
+    expect(JSON.parse(fetch.mock.calls[2]![1]!.body as string)).toEqual({ color: "preset7" });
+  });
+
   it("wiederholt nach Drosselung (429) genau einmal", async () => {
     const { client, fetch } = makeClient([jsonResponse(429, {}, { "Retry-After": "1" }), jsonResponse(204)]);
     await client.updateBlock("x", { start: new Date(), end: new Date() });

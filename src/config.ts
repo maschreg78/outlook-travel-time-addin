@@ -11,6 +11,11 @@ export const ENTRA_AUTHORITY = "https://login.microsoftonline.com/common";
 
 /** Minimal nötige Graph-Berechtigung (delegiert). */
 export const GRAPH_SCOPES = ["Calendars.ReadWrite"] as const;
+/**
+ * Nur für „Farben in Outlook anlegen“: Kategorienliste des Postfachs bearbeiten.
+ * Wird erst beim Klick angefragt, nicht bei der normalen Anmeldung.
+ */
+export const CATEGORY_SCOPES = ["MailboxSettings.ReadWrite"] as const;
 
 export const GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0";
 

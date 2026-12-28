@@ -33,6 +33,7 @@ Beide Manifeste zeigen auf dieselbe Web-App. Ist beides installiert, blendet `ma
 | Build, Tests, Sicherheit | GitHub Actions, Dependabot, CodeQL |
 | Anmeldung | Nested App Authentication (MSAL.js) direkt im Add-in |
 | Kalender | Microsoft Graph `/me/events` und `/me/calendarView`, Berechtigung `Calendars.ReadWrite` |
+| Farbige Kategorien | Blöcke bekommen je Art (Reise, Teams-Setup, Teams-Nachbereitung) eine Kategorie. Das Zuordnen braucht keine Zusatzrechte; nur „Farben in Outlook anlegen“ fragt einmalig `MailboxSettings.ReadWrite` an. |
 | Fahrzeit (optional) | openrouteservice mit dem **eigenen, kostenlosen Schlüssel** des Nutzers |
 | Karte | Link „Route in Karten öffnen“ (Bing Maps), keine eingebettete Karte |
 | Einstellungen | Office Roaming Settings im Postfach des Nutzers |
@@ -80,6 +81,7 @@ npm install
    Danach in derselben SPA-Plattform **URI hinzufügen**: `https://localhost:3000/redirect.html`. Diese zweite URI braucht die Ersatz-Anmeldung, falls Outlook keine eingebettete Anmeldung (NAA) anbietet.
    Für den Betrieb auf GitHub Pages später zusätzlich `brk-multihub://<benutzer>.github.io` und `https://<benutzer>.github.io/outlook-travel-time-addin/redirect.html`. Keine Häkchen bei „Implizite Genehmigung“.
 5. **API-Berechtigungen > Berechtigung hinzufügen > Microsoft Graph > Delegierte Berechtigungen** > `Calendars.ReadWrite`.
+   Optional für farbige Kategorien zusätzlich `MailboxSettings.ReadWrite`. Ohne diesen Eintrag fragt Outlook beim ersten Klick auf „Farben in Outlook anlegen“ trotzdem nach der Zustimmung; alternativ die Kategorien einfach selbst in Outlook mit demselben Namen anlegen.
    Keine Administratorzustimmung nötig, jeder Nutzer stimmt bei der ersten Anmeldung selbst zu.
 6. **Übersicht** > **Anwendungs-ID (Client)** kopieren und in `src/config.ts` bei `ENTRA_CLIENT_ID` eintragen. Sie ist kein Geheimnis.
    Kein Client-Geheimnis und kein Zertifikat anlegen.

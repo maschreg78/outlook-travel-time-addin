@@ -13,7 +13,7 @@ import { ENTRA_AUTHORITY, ENTRA_CLIENT_ID, GRAPH_SCOPES, isAuthConfigured } from
 
 let pcaPromise: Promise<IPublicClientApplication> | undefined;
 /** Laufende Token-Anfrage: parallele Aufrufer teilen sie, damit nie zwei Anmeldefenster gleichzeitig starten. */
-let inFlight: Promise<string> | undefined;
+const inFlight = new Map<string, Promise<string>>();
 
 /**
  * Leere Seite, auf die das Anmelde-Popup zurückleitet, falls Outlook kein NAA anbietet und MSAL
@@ -45,6 +45,8 @@ function getPca(): Promise<IPublicClientApplication> {
 export interface TokenOptions {
   /** Darf ein Anmeldefenster geöffnet werden? In Event-Handlern nicht erlaubt. */
   interactive: boolean;
+  /** Abweichende Berechtigungen, z. B. für die Kategorienliste. Standard: Kalender. */
+  scopes?: readonly string[];
 }
 
 /** Wird geworfen, wenn eine Anmeldung nötig ist, aber kein Fenster geöffnet werden darf. */
@@ -75,26 +77,31 @@ export function describeAuthError(err: unknown): string {
 }
 
 export async function getGraphToken(options: TokenOptions): Promise<string> {
-  if (inFlight) {
+  const scopes = [...(options.scopes ?? GRAPH_SCOPES)];
+  const key = scopes.join(" ");
+  const running = inFlight.get(key);
+  if (running) {
     try {
-      return await inFlight;
+      return await running;
     } catch (err) {
       // Eine stille Anfrage, die Anmeldung braucht, darf eine interaktive nicht blockieren.
       if (!(options.interactive && err instanceof SignInRequiredError)) throw err;
     }
   }
-  inFlight ??= acquireGraphToken(options).finally(() => {
-    inFlight = undefined;
-  });
-  return inFlight;
+  let next = inFlight.get(key);
+  if (!next) {
+    next = acquireGraphToken(options.interactive, scopes).finally(() => inFlight.delete(key));
+    inFlight.set(key, next);
+  }
+  return next;
 }
 
-async function acquireGraphToken({ interactive }: TokenOptions): Promise<string> {
+async function acquireGraphToken(interactive: boolean, scopes: string[]): Promise<string> {
   if (!isNaaSupported()) {
     throw new Error("Diese Outlook-Version unterstützt die Anmeldung per NAA nicht. Bitte Outlook aktualisieren.");
   }
   const pca = await getPca();
-  const request = { scopes: [...GRAPH_SCOPES] };
+  const request = { scopes };
   try {
     const result = await pca.acquireTokenSilent(request);
     return result.accessToken;

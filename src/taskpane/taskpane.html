@@ -31,6 +31,8 @@
       summary { cursor: pointer; font-weight: 600; }
       a { color: #0078d4; }
       [hidden] { display: none !important; }
+      .cat-row { display: grid; grid-template-columns: 1fr 9em; gap: 6px; }
+      .cat-row select { font: inherit; padding: 5px 4px; }
     </style>
   </head>
   <body>
@@ -95,6 +97,36 @@
           <button id="mp-run" type="button">Kommende 14 Tage jetzt vorbereiten</button>
         </div>
         <div class="hint" id="mp-result"></div>
+      </details>
+
+      <details id="categories">
+        <summary>Kategorien und Farben</summary>
+        <label class="check"><input id="cat-enabled" type="checkbox" /> Blöcke mit einer Kategorie markieren</label>
+        <label for="cat-travel-name">Anreise und Rückreise</label>
+        <div class="cat-row">
+          <input id="cat-travel-name" type="text" maxlength="100" autocomplete="off" />
+          <select id="cat-travel-color" aria-label="Farbe für Anreise und Rückreise"></select>
+        </div>
+        <label for="cat-prep-name">Teams: Setup-Zeit davor</label>
+        <div class="cat-row">
+          <input id="cat-prep-name" type="text" maxlength="100" autocomplete="off" />
+          <select id="cat-prep-color" aria-label="Farbe für Teams: Setup-Zeit davor"></select>
+        </div>
+        <label for="cat-followUp-name">Teams: Nachbereitung danach</label>
+        <div class="cat-row">
+          <input id="cat-followUp-name" type="text" maxlength="100" autocomplete="off" />
+          <select id="cat-followUp-color" aria-label="Farbe für Teams: Nachbereitung danach"></select>
+        </div>
+        <div class="hint">
+          Gilt für neu angelegte und geänderte Blöcke. Damit die Farbe erscheint, muss die Kategorie in Outlook
+          existieren: „Farben in Outlook anlegen“ erledigt das einmalig und fragt dafür nach der Erlaubnis,
+          Ihre Kategorienliste zu bearbeiten.
+        </div>
+        <div class="row">
+          <button id="cat-save" type="button">Speichern</button>
+          <button id="cat-create" type="button">Farben in Outlook anlegen</button>
+        </div>
+        <div class="hint" id="cat-result"></div>
       </details>
 
       <details>

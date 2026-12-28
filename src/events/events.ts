@@ -15,9 +15,13 @@ import { planReschedule, planSync, type TimeRange } from "../core/travelBlocks";
 import { getGraphToken } from "../graph/auth";
 import { CalendarClient } from "../graph/calendarClient";
 import { getComposeItemId } from "../office/appointment";
-import { loadMeetingPrep } from "../office/settings";
+import { categoriesFor } from "../core/categories";
+import { loadCategories, loadMeetingPrep } from "../office/settings";
 
-const client = new CalendarClient({ getToken: () => getGraphToken({ interactive: false }) });
+const client = new CalendarClient({
+  getToken: () => getGraphToken({ interactive: false }),
+  categories: (kind, role) => categoriesFor(loadCategories(), kind, role),
+});
 
 function getSubject(item: Office.AppointmentCompose): Promise<string> {
   return new Promise((resolve) => {

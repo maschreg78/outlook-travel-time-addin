@@ -2,6 +2,7 @@
  * Nutzereinstellungen in den Roaming-Einstellungen des Postfachs.
  * Sie liegen beim Nutzer in Microsoft 365, nicht auf einem Server des Herausgebers.
  */
+import { sanitizeCategories, type CategorySettings } from "../core/categories";
 import { DEFAULT_MEETING_PREP, type MeetingPrepSettings } from "../core/meetingPrep";
 import type { DesiredDurations } from "../core/travelBlocks";
 
@@ -9,6 +10,7 @@ const KEY_DEFAULTS = "defaultDurations";
 const KEY_ORS = "openRouteServiceKey";
 const KEY_LAST_FROM = "lastFromLocation";
 const KEY_MEETING_PREP = "meetingPrep";
+const KEY_CATEGORIES = "categories";
 const FALLBACK: DesiredDurations = { before: 30, after: 30 };
 
 function sanitize(value: unknown): DesiredDurations {
@@ -74,5 +76,14 @@ export function loadMeetingPrep(): MeetingPrepSettings {
 
 export function saveMeetingPrep(settings: MeetingPrepSettings): Promise<void> {
   Office.context.roamingSettings.set(KEY_MEETING_PREP, { ...settings });
+  return persist();
+}
+
+export function loadCategories(): CategorySettings {
+  return sanitizeCategories(Office.context.roamingSettings.get(KEY_CATEGORIES));
+}
+
+export function saveCategories(settings: CategorySettings): Promise<void> {
+  Office.context.roamingSettings.set(KEY_CATEGORIES, sanitizeCategories(settings));
   return persist();
 }

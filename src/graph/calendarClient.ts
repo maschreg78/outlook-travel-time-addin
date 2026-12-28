@@ -4,6 +4,7 @@
  */
 import type { Event as GraphEvent } from "@microsoft/microsoft-graph-types";
 import { EXTENDED_PROPERTY_NAMESPACE, GRAPH_BASE_URL } from "../config";
+import type { CategoryColor, MasterCategory } from "../core/categories";
 import type { CalendarEventInfo, OnlineMeetingHints } from "../core/meetingPrep";
 import type { BlockKind, ExistingBlock, SyncOperation, TimeRange, TravelRole } from "../core/travelBlocks";
 import { blockSubject } from "../core/travelBlocks";
@@ -54,6 +55,8 @@ export interface CalendarClientOptions {
   baseUrl?: string;
   /** Wartezeit-Funktion, in Tests ersetzbar. */
   sleep?: (ms: number) => Promise<void>;
+  /** Outlook-Kategorien für einen Block; ohne Angabe bleiben die Kategorien unberührt. */
+  categories?: (kind: BlockKind, role: TravelRole) => string[];
 }
 
 export class CalendarClient {
@@ -149,6 +152,7 @@ export class CalendarClient {
       showAs: "busy",
       isReminderOn: false,
       sensitivity: "private",
+      ...(this.options.categories ? { categories: this.options.categories(kind, role) } : {}),
       body: { contentType: "text", content: "Automatisch angelegt von Travel Time für Outlook." },
       singleValueExtendedProperties: [
         { id: PROP_PARENT_ID, value: parentId },
@@ -161,11 +165,32 @@ export class CalendarClient {
     return created.id;
   }
 
-  async updateBlock(id: string, range: TimeRange): Promise<void> {
+  async updateBlock(id: string, range: TimeRange, categories?: string[]): Promise<void> {
     await this.request("PATCH", `/me/events/${encodeURIComponent(id)}`, {
       start: toGraphDateTime(range.start),
       end: toGraphDateTime(range.end),
+      ...(categories ? { categories } : {}),
     } satisfies GraphEvent);
+  }
+
+  /** Kategorienliste des Postfachs. Braucht ein Token mit MailboxSettings.Read(Write). */
+  async listMasterCategories(): Promise<MasterCategory[]> {
+    const body = await this.request<{ value: { id?: string; displayName?: string; color?: string }[] }>(
+      "GET",
+      "/me/outlook/masterCategories",
+    );
+    return body.value
+      .filter((c) => c.id && c.displayName)
+      .map((c) => ({ id: c.id ?? "", displayName: c.displayName ?? "", color: c.color ?? "none" }));
+  }
+
+  async createMasterCategory(displayName: string, color: CategoryColor): Promise<void> {
+    await this.request("POST", "/me/outlook/masterCategories", { displayName, color });
+  }
+
+  /** Graph erlaubt nur, die Farbe zu ändern, nicht den Namen. */
+  async recolorMasterCategory(id: string, color: CategoryColor): Promise<void> {
+    await this.request("PATCH", `/me/outlook/masterCategories/${encodeURIComponent(id)}`, { color });
   }
 
   async deleteBlock(id: string): Promise<void> {
@@ -189,7 +214,7 @@ export class CalendarClient {
           await this.createBlock(parentId, parentSubject, op.role, op.range, kind);
           break;
         case "update":
-          await this.updateBlock(op.id, op.range);
+          await this.updateBlock(op.id, op.range, this.options.categories?.(kind, op.role));
           break;
         case "delete":
           await this.deleteBlock(op.id);
