@@ -34,7 +34,13 @@ module.exports = async (env, options) => {
     module: {
       rules: [
         { test: /\.ts$/, exclude: /node_modules/, use: "babel-loader" },
-        { test: /\.html$/, exclude: /node_modules/, use: "html-loader" },
+        {
+          test: /\.html$/,
+          exclude: /node_modules/,
+          loader: "html-loader",
+          // Die Websocket-Freigabe für das Live-Neuladen braucht nur der lokale Dev-Server.
+          options: { preprocessor: (content) => (dev ? content : content.replace(" wss://localhost:3000", "")) },
+        },
       ],
     },
     plugins: [

@@ -133,11 +133,16 @@ Ohne Schlüssel funktioniert alles andere weiterhin.
 
 ## Veröffentlichung auf GitHub Pages
 
-1. Öffentliches Repository anlegen und diesen Ordner pushen.
+Danach läuft das Add-in ohne den eigenen Rechner, in allen Outlook-Versionen desselben Postfachs.
+
+1. Öffentliches Repository anlegen (GitHub Pages ist für öffentliche Repositorys kostenlos) und diesen Ordner pushen.
 2. **Settings > Pages > Source: GitHub Actions**.
 3. Bei jedem Push auf `main` baut `.github/workflows/pages.yml` das Add-in und veröffentlicht es. Die URLs in den Manifesten werden dabei automatisch auf `https://<benutzer>.github.io/<repo>/` umgeschrieben.
-4. Die fertigen Manifeste liegen unter `https://<benutzer>.github.io/<repo>/manifest.json` bzw. `manifest.xml`.
-5. Verteilung: Einzelnutzer per Sideloading, Firmen zentral über das **Microsoft 365 Admin Center > Integrierte Apps**.
+4. In Entra unter **Authentifizierung > Single-Page-Anwendung** zusätzlich eintragen:
+   `brk-multihub://<benutzer>.github.io` und `https://<benutzer>.github.io/<repo>/redirect.html`.
+5. Testversion entfernen: im Projektordner `npm.cmd run stop` ausführen, sonst überdeckt das lokale Manifest die gehostete Version.
+6. `https://<benutzer>.github.io/<repo>/manifest.xml` herunterladen, [aka.ms/olksideload](https://aka.ms/olksideload) öffnen, **Meine Add-Ins > Benutzerdefiniertes Add-In hinzufügen > Aus Datei hinzufügen** und die Datei wählen. Die Installation gilt danach für das ganze Postfach (Web, neues und klassisches Outlook).
+7. Firmen verteilen zentral über das **Microsoft 365 Admin Center > Integrierte Apps**.
 
 ## Datenschutz
 
