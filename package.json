@@ -1,6 +1,6 @@
 {
   "name": "outlook-travel-time-addin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Outlook Web Add-in: blockt Reise-, Vor- und Nachbereitungszeit rund um Termine im Kalender.",
   "license": "MIT",

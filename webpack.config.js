@@ -5,6 +5,12 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 
 const urlDev = "https://localhost:3000/";
 // Öffentliche Adresse auf GitHub Pages. Die CI setzt ADDIN_PUBLIC_URL automatisch aus dem Repository-Namen.
+// Eigene IDs für die gehostete Version: Outlook speichert Manifeste je ID zwischen. Mit derselben ID
+// wie die lokale Testversion lädt es sonst weiter die alten localhost-Adressen.
+const PROD_IDS = {
+  "910a7a91-194c-47be-92d2-5762087e768c": "e3d6a871-d2aa-4d3f-b9c2-f46edb37e8a7", // manifest.json
+  "3ce3112b-9130-4918-812a-c35200eecd4f": "72f3c08c-285f-4351-9af9-42fda0411231", // manifest.xml
+};
 const urlProd = (process.env.ADDIN_PUBLIC_URL || "https://maschreg78.github.io/outlook-travel-time-addin/").replace(/\/?$/, "/");
 
 async function getHttpsOptions() {
@@ -63,16 +69,20 @@ module.exports = async (env, options) => {
       new CopyWebpackPlugin({
         patterns: [
           { from: "assets/*", to: "assets/[name][ext]" },
+          // Startseite für die SupportUrl im Manifest.
+          { from: "src/index.html", to: "index.html" },
           {
             from: "manifest.{json,xml}",
             to: "[name][ext]",
             transform(content) {
               if (dev) return content;
               // In Produktion liegt events.js direkt im Wurzelverzeichnis, nicht unter /public.
-              return content
+              let text = content
                 .toString()
                 .replace(new RegExp(`${urlDev}public/`, "g"), urlProd)
                 .replace(new RegExp(urlDev, "g"), urlProd);
+              for (const [devId, prodId] of Object.entries(PROD_IDS)) text = text.replaceAll(devId, prodId);
+              return text;
             },
           },
         ],

@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
   "id": "910a7a91-194c-47be-92d2-5762087e768c",
   "manifestVersion": "1.17",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": {
     "short": "Travel Time",
     "full": "Travel Time für Outlook"
