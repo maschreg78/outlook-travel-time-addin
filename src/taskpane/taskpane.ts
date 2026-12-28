@@ -3,7 +3,7 @@ import { formatDuration, parseDuration } from "../core/duration";
 import { isTeamsMeeting, planMeetingPrep, type MeetingPrepSettings } from "../core/meetingPrep";
 import { mapsRouteUrl, roundUpMinutes } from "../core/routing";
 import { durationMinutes, planSync, type BlockKind, type DesiredDurations } from "../core/travelBlocks";
-import { getGraphToken } from "../graph/auth";
+import { describeAuthError, getGraphToken, SignInRequiredError } from "../graph/auth";
 import { CalendarClient } from "../graph/calendarClient";
 import { getCurrentAppointment, saveComposeItem, type CurrentAppointment } from "../office/appointment";
 import {
@@ -26,14 +26,17 @@ function el(id: string): HTMLElement {
 const input = (id: string) => el(id) as HTMLInputElement;
 const button = (id: string) => el(id) as HTMLButtonElement;
 
+/** Für Klicks des Nutzers: darf ein Anmeldefenster öffnen. */
 const client = new CalendarClient({ getToken: () => getGraphToken({ interactive: true }) });
+/** Beim Öffnen des Bereichs: nur still, damit kein Anmeldefenster ohne Klick aufgeht. */
+const silentClient = new CalendarClient({ getToken: () => getGraphToken({ interactive: false }) });
 let currentAppointment: CurrentAppointment | undefined;
 /** Reisezeit oder Meeting-Puffer: bestimmt die Betreffzeile neuer Blöcke. */
 let currentKind: BlockKind = "travel";
 
 const PREP_WINDOW_DAYS = 14;
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const errorText = (err: unknown) => describeAuthError(err);
 
 function setStatus(text: string, kind: "info" | "ok" | "error" = "info"): void {
   const status = el("status");
@@ -102,14 +105,18 @@ async function ensureSavedId(appt: CurrentAppointment): Promise<string> {
 }
 
 async function sync(desired: DesiredDurations, kind: BlockKind = currentKind): Promise<void> {
+  await syncWith(client, desired, kind);
+}
+
+async function syncWith(calendar: CalendarClient, desired: DesiredDurations, kind: BlockKind): Promise<void> {
   const appt = await getCurrentAppointment();
   if (appt.isRecurring) {
     throw new Error("Serientermine werden in dieser Version noch nicht unterstützt.");
   }
   const parentId = await ensureSavedId(appt);
-  const existing = await client.listBlocks(parentId);
+  const existing = await calendar.listBlocks(parentId);
   const ops = planSync(appt, desired, existing);
-  await client.applyPlan(parentId, appt.subject, ops, kind);
+  await calendar.applyPlan(parentId, appt.subject, ops, kind);
 }
 
 function readMeetingPrep(): MeetingPrepSettings | null {
@@ -172,12 +179,12 @@ async function onRunMeetingPrep(): Promise<void> {
 async function applyMeetingPrepIfTeams(appt: CurrentAppointment, existingCount: number): Promise<void> {
   const settings = loadMeetingPrep();
   if (!settings.enabled || !appt.restId || appt.isRecurring || existingCount > 0) return;
-  if (!isTeamsMeeting(await client.getMeetingHints(appt.restId))) return;
+  if (!isTeamsMeeting(await silentClient.getMeetingHints(appt.restId))) return;
   currentKind = "meeting";
   input("before").value = formatDuration(settings.before);
   input("after").value = formatDuration(settings.after);
   readDurations();
-  await sync({ before: settings.before, after: settings.after }, "meeting");
+  await syncWith(silentClient, { before: settings.before, after: settings.after }, "meeting");
   setStatus("Teams-Meeting erkannt: Setup- und Nachbereitungszeit wurden geblockt.", "ok");
 }
 
@@ -226,7 +233,7 @@ async function onSaveKey(): Promise<void> {
 
 async function loadExistingBlocks(appt: CurrentAppointment): Promise<number> {
   if (!appt.restId || appt.isRecurring) return 0;
-  const existing = await client.listBlocks(appt.restId);
+  const existing = await silentClient.listBlocks(appt.restId);
   for (const block of existing) {
     input(block.role === "before" ? "before" : "after").value = formatDuration(durationMinutes(block));
   }
@@ -269,6 +276,11 @@ async function init(): Promise<void> {
     const existingCount = await loadExistingBlocks(currentAppointment);
     await applyMeetingPrepIfTeams(currentAppointment, existingCount);
   } catch (err) {
+    if (err instanceof SignInRequiredError) {
+      // Erste Nutzung: Anmeldung und Zustimmung erst nach einem Klick, nicht ungefragt beim Öffnen.
+      setStatus("Beim ersten „Übernehmen“ fragt Microsoft einmalig nach der Anmeldung und dem Kalenderzugriff.");
+      return;
+    }
     setStatus(errorText(err), "error");
   }
 }
